@@ -4,7 +4,7 @@ import { ITrigger, ITriggerCondition, ITriggerAction, ITuyaDevice, IDeviceMappin
 import {
   INVERTER_FIELDS, CONDITION_OPS, DAY_KEYS, getDeviceDpsList, getActionTypeOptions,
   getFailureActionTypeOptions, isTuyaDeviceAction, createDefaultExecuteFailed,
-  DEFAULT_RETRY_COUNT, MAX_RETRY_COUNT,
+  normalizeExecuteFailed, DEFAULT_RETRY_COUNT, MAX_RETRY_COUNT,
 } from './constants';
 
 type ParamTarget = { kind: 'action'; index: number } | { kind: 'failure' };
@@ -39,7 +39,7 @@ export default function TriggerForm({ trigger, devices, deviceMappings, castConf
   });
   const [executeFailed, setExecuteFailed] = useState<IExecuteFailedAction | null>(() =>
     isTuyaDeviceAction(actions[0]?.action_type)
-      ? (trigger.action_params?.execute_failed ?? createDefaultExecuteFailed())
+      ? normalizeExecuteFailed(trigger.action_params?.execute_failed)
       : null
   );
   const notifTitleRef = useRef<HTMLInputElement>(null);
@@ -47,10 +47,31 @@ export default function TriggerForm({ trigger, devices, deviceMappings, castConf
   const failedNotifTitleRef = useRef<HTMLInputElement>(null);
   const failedNotifBodyRef = useRef<HTMLTextAreaElement>(null);
   const [showDescParam, setShowDescParam] = useState<{ target: string; param: string } | null>(null);
+  const [failureError, setFailureError] = useState<string>('');
   const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const updateFailedAction = (patch: Partial<IExecuteFailedAction>) => {
-    setExecuteFailed({ ...(executeFailed ?? createDefaultExecuteFailed()), ...patch });
+    const next = { ...(executeFailed ?? createDefaultExecuteFailed()), ...patch };
+    if (next.action_type === 'retry' && next.retry_count === undefined) {
+      next.retry_count = DEFAULT_RETRY_COUNT;
+    }
+    setExecuteFailed(next);
+    setFailureError('');
+  };
+
+  const validateFailureAction = (): string => {
+    if (!isTuyaDeviceAction(actions[0]?.action_type) || !executeFailed) return '';
+    if (executeFailed.action_type === 'notification') {
+      const title = (executeFailed.notification_title || '').trim();
+      const body = (executeFailed.notification_body || '').trim();
+      if (!title && !body) return t('triggers.failureNotificationRequired');
+    } else if (executeFailed.action_type === 'retry') {
+      const count = executeFailed.retry_count;
+      if (!Number.isInteger(count) || (count as number) < 1 || (count as number) > MAX_RETRY_COUNT) {
+        return t('triggers.failureRetryInvalid');
+      }
+    }
+    return '';
   };
 
   const insertParam = (param: string, target: ParamTarget) => {
@@ -106,6 +127,9 @@ export default function TriggerForm({ trigger, devices, deviceMappings, castConf
   };
 
   const handleSave = () => {
+    const error = validateFailureAction();
+    setFailureError(error);
+    if (error) return;
     const payload: ITrigger = {
       ...data,
       conditions,
@@ -113,7 +137,7 @@ export default function TriggerForm({ trigger, devices, deviceMappings, castConf
       action_params: {
         ...(data.action_params || {}),
         execute_failed: isTuyaDeviceAction(actions[0]?.action_type)
-          ? (executeFailed ?? createDefaultExecuteFailed())
+          ? normalizeExecuteFailed(executeFailed)
           : null,
       },
       when_days: selectedDays.length > 0 ? selectedDays.join(',') : null,
@@ -691,7 +715,7 @@ export default function TriggerForm({ trigger, devices, deviceMappings, castConf
               <div className="form-group">
                 <label>{t('triggers.failureActionType')}</label>
                 <select
-                  value={executeFailed?.action_type ?? 'notification'}
+                  value={executeFailed?.action_type ?? 'do_nothing'}
                   onChange={(e) => updateFailedAction({ action_type: e.target.value as IExecuteFailedAction['action_type'] })}
                 >
                   {getFailureActionTypeOptions().map((opt) => (
@@ -699,6 +723,7 @@ export default function TriggerForm({ trigger, devices, deviceMappings, castConf
                   ))}
                 </select>
               </div>
+              {failureError && <div className="field-error">{failureError}</div>}
               {executeFailed?.action_type === 'retry' ? (
                 <div className="form-group">
                   <label>{t('triggers.retryCount')}</label>
@@ -713,7 +738,7 @@ export default function TriggerForm({ trigger, devices, deviceMappings, castConf
                   />
                   <span className="field-hint">{t('triggers.retryCountHint')}</span>
                 </div>
-              ) : (
+              ) : executeFailed?.action_type === 'notification' ? (
                 <>
                   <div className="form-group">
                     <label>{t('triggers.notifTitle')}</label>
@@ -758,7 +783,7 @@ export default function TriggerForm({ trigger, devices, deviceMappings, castConf
                     );
                   })()}
                 </>
-              )}
+              ) : null}
             </div>
           )}
 

@@ -26,17 +26,12 @@ def _get_actions(trigger: dict) -> list[dict]:
     }]
 
 
-def _get_execute_failed(trigger: dict) -> Optional[dict]:
-    """Return the configured 'execute failed' action, or None when absent/invalid."""
+def _get_execute_failed(trigger: dict) -> dict:
+    """Return the normalized failure action; defaults to ``do_nothing``."""
     params = trigger.get("action_params") or {}
     if not isinstance(params, dict):
-        return None
-    config = params.get("execute_failed")
-    if not isinstance(config, dict):
-        return None
-    if config.get("action_type") not in constants.FAILURE_ACTION_TYPES:
-        return None
-    return config
+        return {"action_type": constants.DEFAULT_FAILURE_ACTION_TYPE}
+    return constants.normalize_execute_failed(params.get("execute_failed"))
 
 
 def _normalize_retry_count(value) -> int:
@@ -52,7 +47,7 @@ def build_history_detail(trigger: dict, actions: list[dict]) -> str:
     """Serialize executed actions and the optional failure action for history."""
     detail = {"actions": actions}
     failure_config = _get_execute_failed(trigger)
-    if failure_config:
+    if failure_config["action_type"] != constants.DEFAULT_FAILURE_ACTION_TYPE:
         detail["execute_failed"] = failure_config
     return json.dumps(detail)
 
@@ -76,7 +71,7 @@ def _execute_actions(trigger: dict, actions: list[dict], db_conn, inverter_data:
         return other_actions_ok
 
     failure_config = _get_execute_failed(trigger)
-    if not failure_config:
+    if failure_config["action_type"] == constants.DEFAULT_FAILURE_ACTION_TYPE:
         return False
 
     failure_ok = _execute_failed_action(
@@ -84,7 +79,7 @@ def _execute_actions(trigger: dict, actions: list[dict], db_conn, inverter_data:
         inverter_data, is_manual=is_manual,
     )
     # A successful retry resolves the failure; a notification still records the failed control.
-    if failure_config.get("action_type") == "retry":
+    if failure_config["action_type"] == "retry":
         return other_actions_ok and failure_ok
     return False
 
@@ -93,6 +88,8 @@ def _execute_failed_action(trigger: dict, config: dict, failed_actions: list[dic
                            inverter_data: dict | None = None, is_manual: bool = False) -> bool:
     """Run the single configured failure action for the failed Tuya controls."""
     action_type = config.get("action_type")
+    if action_type == constants.DEFAULT_FAILURE_ACTION_TYPE:
+        return False
     if action_type == "notification":
         _send_notification(trigger, config, db_conn, inverter_data, is_manual=is_manual)
         return True

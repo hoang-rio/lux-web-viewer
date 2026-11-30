@@ -29,21 +29,33 @@ async def save_trigger_route(request: web.Request):
         action_params = data.get("action_params")
         failure_config = action_params.get("execute_failed") if isinstance(action_params, dict) else None
         if failure_config is not None:
-            actions = data.get("actions") or []
-            main_action_type = (
-                actions[0].get("action_type") if actions and isinstance(actions[0], dict)
-                else data.get("action_type")
-            )
-            if main_action_type not in trigger_engine.TUYA_ACTION_TYPES:
-                return web.json_response(
-                    {"success": False, "message": "Failure action requires a Tuya device control main action"},
-                    status=400,
-                )
-            if not isinstance(failure_config, dict) or failure_config.get("action_type") not in trigger_engine.FAILURE_ACTION_TYPES:
+            if not isinstance(failure_config, dict):
                 return web.json_response(
                     {"success": False, "message": "Invalid failure action type"},
                     status=400,
                 )
+            validation_error = trigger_engine.validate_execute_failed(failure_config)
+            if validation_error:
+                messages = {
+                    "invalid_type": "Invalid failure action type",
+                    "notification_empty": "Failure notification requires a title or body",
+                    "retry_count_invalid": "Retry count must be an integer between 1 and 10",
+                }
+                return web.json_response(
+                    {"success": False, "message": messages[validation_error]},
+                    status=400,
+                )
+            if failure_config["action_type"] != trigger_engine.DEFAULT_FAILURE_ACTION_TYPE:
+                actions = data.get("actions") or []
+                main_action_type = (
+                    actions[0].get("action_type") if actions and isinstance(actions[0], dict)
+                    else data.get("action_type")
+                )
+                if main_action_type not in trigger_engine.TUYA_ACTION_TYPES:
+                    return web.json_response(
+                        {"success": False, "message": "Failure action requires a Tuya device control main action"},
+                        status=400,
+                    )
         conn = get_db_connection()
         result = trigger_engine.save_trigger(data, conn)
         return web.json_response({"success": True, "trigger": result})

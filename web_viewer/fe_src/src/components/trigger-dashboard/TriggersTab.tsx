@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { ITrigger, ITriggerCondition, ITriggerAction, ITuyaDevice, IDeviceMapping, ITriggerHistory, IExecuteFailedAction } from '../../Intefaces';
-import { INVERTER_FIELDS, formatDays, resolveActions } from './constants';
+import { INVERTER_FIELDS, formatDays, resolveActions, hasVisibleFailureAction } from './constants';
 import { formatServerTimestamp } from '../utils';
 
 interface TriggersTabProps {
@@ -70,7 +70,7 @@ export default function TriggersTab({ triggers, devices, deviceMappings, onAdd, 
   };
 
   const resolveFailureLabel = (failure: IExecuteFailedAction | null | undefined): string => {
-    if (!failure) return '';
+    if (!hasVisibleFailureAction(failure)) return '';
     if (failure.action_type === 'retry') {
       return `${t('triggers.actionRetry')} ×${failure.retry_count ?? 3}`;
     }
@@ -107,7 +107,8 @@ export default function TriggersTab({ triggers, devices, deviceMappings, onAdd, 
     try {
       const parsed = JSON.parse(actionsDetail);
       const actions: ITriggerAction[] = Array.isArray(parsed) ? parsed : (parsed.actions || []);
-      const failure: IExecuteFailedAction | null = Array.isArray(parsed) ? null : (parsed.execute_failed || null);
+      const parsedFailure: IExecuteFailedAction | null = Array.isArray(parsed) ? null : (parsed.execute_failed || null);
+      const failure = hasVisibleFailureAction(parsedFailure) ? parsedFailure : null;
       if (actions.length === 0 && !failure) return translateHistoryMessage(message);
       const label = actions.map((a: ITriggerAction) => {
         const { typeLabel, targetLabel } = resolveActionLabel(a);
@@ -175,7 +176,7 @@ export default function TriggersTab({ triggers, devices, deviceMappings, onAdd, 
                     );
                   })}
                 </div>
-                {tr.action_params?.execute_failed && (
+                {hasVisibleFailureAction(tr.action_params?.execute_failed) && (
                   <div className="trigger-detail failure-detail">
                     <strong>{t('triggers.onFailed')}:</strong>{' '}
                     {resolveFailureLabel(tr.action_params.execute_failed)}

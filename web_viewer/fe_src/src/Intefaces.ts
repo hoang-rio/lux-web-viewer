@@ -138,7 +138,7 @@ export interface ITriggerActionParams {
 
 /** Single fallback action run when a Tuya device control action fails. */
 export interface IExecuteFailedAction {
-  action_type: 'notification' | 'retry';
+  action_type: 'do_nothing' | 'notification' | 'retry';
   notification_title?: string;
   notification_body?: string;
   retry_count?: number;

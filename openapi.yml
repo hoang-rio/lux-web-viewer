@@ -1295,14 +1295,20 @@ components:
 
     ExecuteFailedAction:
       type: object
+      description: >
+        Validated on save: notification requires a non-empty title or body;
+        retry_count must be an integer from 1 to 10.
       required: [action_type]
       properties:
         action_type:
           type: string
-          enum: [notification, retry]
+          enum: [do_nothing, notification, retry]
+          default: do_nothing
           description: >
-            `notification` reuses the existing notification action; `retry`
-            re-runs each failed Tuya action up to `retry_count` extra times.
+            `do_nothing` (default) takes no action; missing, invalid, and legacy
+            empty-notification configs are migrated to it. `notification` reuses
+            the existing notification action; `retry` re-runs each failed Tuya
+            action up to `retry_count` extra times.
         notification_title:
           type: string
         notification_body:

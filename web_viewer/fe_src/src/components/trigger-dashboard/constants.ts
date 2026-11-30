@@ -24,16 +24,42 @@ export function isTuyaDeviceAction(actionType: string | undefined | null): boole
   return !!actionType && TUYA_ACTION_TYPES.includes(actionType);
 }
 
-/** The failure action is deliberately restricted to one of these two types. */
+/** The failure action is deliberately restricted to one of these types. */
 export function getFailureActionTypeOptions(): { value: string; label: string }[] {
   return [
+    { value: 'do_nothing', label: 'triggers.actionDoNothing' },
     { value: 'notification', label: 'triggers.actionNotification' },
     { value: 'retry', label: 'triggers.actionRetry' },
   ];
 }
 
 export function createDefaultExecuteFailed(): IExecuteFailedAction {
-  return { action_type: 'notification', notification_title: '', notification_body: '' };
+  return { action_type: 'do_nothing' };
+}
+
+/** Migrate legacy/empty configs to the do_nothing default. */
+export function normalizeExecuteFailed(config: IExecuteFailedAction | null | undefined): IExecuteFailedAction {
+  if (!config || (config.action_type !== 'notification' && config.action_type !== 'retry')) {
+    return createDefaultExecuteFailed();
+  }
+  if (config.action_type === 'notification') {
+    const title = String(config.notification_title ?? '').trim();
+    const body = String(config.notification_body ?? '').trim();
+    if (!title && !body) return createDefaultExecuteFailed();
+    return { ...config };
+  }
+  const count = Number(config.retry_count);
+  return {
+    action_type: 'retry',
+    retry_count: Number.isFinite(count) && count > 0
+      ? Math.min(MAX_RETRY_COUNT, Math.max(1, Math.trunc(count)))
+      : DEFAULT_RETRY_COUNT,
+  };
+}
+
+/** do_nothing is a no-op and must not be listed as an action item. */
+export function hasVisibleFailureAction(config: IExecuteFailedAction | null | undefined): config is IExecuteFailedAction {
+  return !!config && (config.action_type === 'notification' || config.action_type === 'retry');
 }
 
 export function getDeviceDpsList(deviceId: string | null | undefined, mappings: Record<string, IDeviceMapping>): [string, { code: string; type: string; values?: { min?: number; max?: number; range?: string[] } }][] {

@@ -7,7 +7,21 @@ from typing import Optional
 
 from time_utils import format_datetime
 
+from . import constants
+
 logger = logging.getLogger("trigger_engine")
+
+
+def _normalize_action_params(action_params):
+    """Normalize the failure action stored in action_params, if present."""
+    if not isinstance(action_params, dict):
+        return action_params
+    normalized = dict(action_params)
+    if "execute_failed" in normalized:
+        normalized["execute_failed"] = constants.normalize_execute_failed(
+            normalized["execute_failed"]
+        )
+    return normalized
 
 
 def _update_last_triggered(trigger_id: int, now: datetime, db_conn) -> None:
@@ -20,6 +34,7 @@ def _update_last_triggered(trigger_id: int, now: datetime, db_conn) -> None:
 
 def _parse_trigger_row(row) -> dict:
     action_params_raw = json.loads(row[9]) if row[9] else None
+    action_params_raw = _normalize_action_params(action_params_raw)
     actions_list = None
     if isinstance(action_params_raw, dict) and "actions" in action_params_raw and isinstance(action_params_raw["actions"], list):
         actions_list = action_params_raw["actions"]
@@ -72,6 +87,7 @@ def save_trigger(data: dict, db_conn) -> dict:
         existing_params = data.get("action_params")
         if not isinstance(existing_params, dict):
             existing_params = {}
+        existing_params = _normalize_action_params(existing_params)
         action_params_payload = {**existing_params, "actions": actions}
         first = actions[0] if actions else {}
         action_type = first.get("action_type", "notification")
@@ -79,7 +95,7 @@ def save_trigger(data: dict, db_conn) -> dict:
     else:
         action_type = data.get("action_type", "notification")
         action_device_id = data.get("action_device_id")
-        action_params_payload = data.get("action_params")
+        action_params_payload = _normalize_action_params(data.get("action_params"))
 
     action_params_json = json.dumps(action_params_payload) if action_params_payload is not None else None
     enabled = 1 if data.get("enabled", True) else 0
