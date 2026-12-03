@@ -77,47 +77,83 @@ async def start_server(host="127.0.0.1", port=1337, ssl_context: Optional[ssl.SS
 loop: Optional[asyncio.AbstractEventLoop] = None
 
 
+def _parse_ports(value, label: str) -> list[int]:
+    """Parse comma-separated port config. Returns deduped list of valid int ports."""
+    ports: list[int] = []
+    seen: set[int] = set()
+    for raw in str(value).split(","):
+        raw = raw.strip()
+        if not raw:
+            continue
+        try:
+            port = int(raw)
+        except Exception:
+            config.logger.error("Invalid %s value '%s'; skipping.", label, raw)
+            continue
+        if port in seen:
+            continue
+        seen.add(port)
+        ports.append(port)
+    return ports
+
+
 def run_http_server():
     global loop
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
     host = config.config.get("HOST", "127.0.0.1")
-    http_port = int(config.config.get("PORT", 1337))
+
+    ports_config = config.config.get("PORTS")
+    if ports_config is None or str(ports_config).strip() == "":
+        ports_config = config.config.get("PORT")
+    if ports_config is None or str(ports_config).strip() == "":
+        ports_config = "1337"
+    http_ports = _parse_ports(ports_config, "PORTS/PORT")
+    if not http_ports:
+        http_ports = [1337]
+
     ssl_context = security.get_ssl_context()
 
-    # Start HTTP server (always on the configured PORT)
-    loop.run_until_complete(start_server(host=host, port=http_port, ssl_context=None))
+    # Start HTTP server(s) on configured PORTS/PORT
+    for http_port in http_ports:
+        loop.run_until_complete(start_server(host=host, port=http_port, ssl_context=None))
 
-    # If HTTPS is enabled and we successfully created an SSL context, start an HTTPS listener on a configured port.
-    https_port = None
-    https_port_config = config.config.get("HTTPS_PORT")
+    # If HTTPS is enabled and we successfully created an SSL context, start HTTPS listener(s).
+    https_ports: list[int] = []
+    https_ports_config = config.config.get("HTTPS_PORTS")
+    if https_ports_config is None or str(https_ports_config).strip() == "":
+        https_ports_config = config.config.get("HTTPS_PORT")
+
     if ssl_context is not None:
-        if https_port_config:
-            try:
-                https_port = int(https_port_config)
-            except Exception:
-                config.logger.error("Invalid HTTPS_PORT value '%s'; HTTPS listener will not start.", https_port_config)
-                https_port = None
-
-        if https_port is None:
-            config.logger.info("HTTPS_ENABLED set but HTTPS_PORT is not configured; HTTPS listener will not start.")
-        elif https_port == http_port:
-            config.logger.warning("HTTPS_PORT is the same as PORT (%s); HTTPS will not start to avoid port conflict.", http_port)
-            https_port = None
+        if https_ports_config is None or str(https_ports_config).strip() == "":
+            config.logger.info("HTTPS_ENABLED set but HTTPS_PORTS/HTTPS_PORT is not configured; HTTPS listener will not start.")
         else:
-            loop.run_until_complete(start_server(host=host, port=https_port, ssl_context=ssl_context))
+            for https_port in _parse_ports(https_ports_config, "HTTPS_PORTS/HTTPS_PORT"):
+                if https_port in http_ports:
+                    config.logger.warning(
+                        "HTTPS port %s is the same as an HTTP PORT (%s); HTTPS will not start on this port to avoid conflict.",
+                        https_port,
+                        https_port,
+                    )
+                    continue
+                loop.run_until_complete(start_server(host=host, port=https_port, ssl_context=ssl_context))
+                https_ports.append(https_port)
 
     # If HOST_IPV6 is configured, also bind to that address for whichever ports are in use.
     host_ipv6 = config.config.get("HOST_IPV6")
     if host_ipv6:
-        try:
-            ipv6_http_port = http_port
-            loop.run_until_complete(start_server(host=host_ipv6, port=ipv6_http_port, ssl_context=None))
+        for http_port in http_ports:
+            try:
+                loop.run_until_complete(start_server(host=host_ipv6, port=http_port, ssl_context=None))
+            except Exception as e:
+                config.logger.error(f"Failed to start IPv6 HTTP server on {host_ipv6}:{http_port} - {e}")
 
-            if ssl_context is not None and https_port is not None:
-                loop.run_until_complete(start_server(host=host_ipv6, port=https_port, ssl_context=ssl_context))
-        except Exception as e:
-            config.logger.error(f"Failed to start IPv6 server on {host_ipv6}:{http_port} - {e}")
+        if ssl_context is not None:
+            for https_port in https_ports:
+                try:
+                    loop.run_until_complete(start_server(host=host_ipv6, port=https_port, ssl_context=ssl_context))
+                except Exception as e:
+                    config.logger.error(f"Failed to start IPv6 HTTPS server on {host_ipv6}:{https_port} - {e}")
     loop.run_forever()
 
 

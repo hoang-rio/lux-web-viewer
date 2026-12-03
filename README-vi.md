@@ -51,8 +51,8 @@ Web server tích hợp cung cấp các API thân thiện với thiết bị di �
 
 ## Trình xem web
 * Biên dịch giao diện với lệnh `cd web_viewer/fe_src && yarn install && yarn build` (Bỏ qua bước này nếu bạn chạy bằng docker)
-* Bây giờ bạn có thể xem giao diện web LuxPower theo thời gian thực tại http://localhost:88 (hoặc ở cổng khác nếu bạn thay đổi `PORT` trong `.env`).
-* HTTPS cũng được hỗ trợ; bật bằng cách đặt `HTTPS_ENABLED=true` và cung cấp `HTTPS_PORT`, `HTTPS_CERT_FILE`, `HTTPS_KEY_FILE` trong `.env`.
+* Bây giờ bạn có thể xem giao diện web LuxPower theo thời gian thực tại http://localhost:88 (hoặc các cổng khác nếu bạn thay đổi `PORTS` trong `.env`; `PORTS` phân tách bằng dấu phẩy và sẽ fallback về `PORT`).
+* HTTPS cũng được hỗ trợ; bật bằng cách đặt `HTTPS_ENABLED=true` và cung cấp `HTTPS_PORTS` (phân tách bằng dấu phẩy, fallback về `HTTPS_PORT`), `HTTPS_CERT_FILE`, `HTTPS_KEY_FILE` trong `.env`.
 
 ## Tự động hóa thiết bị Tuya
 Ứng dụng bao gồm hệ thống kích hoạt/tự động hóa tích hợp có thể điều khiển thiết bị Tuya thông minh và gửi thông báo dựa trên dữ liệu biến tần.

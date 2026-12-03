@@ -276,8 +276,10 @@ async def initialize_web_socket_client(fcm_service: FCM, old_ws_client: WebSocke
         logger.info("Stopping old web socket client")
         await old_ws_client.stop()
         logger.info("Reinitializing web socket client for next iteration")
+    ports_config = config.get("PORTS") or config.get("PORT") or "1337"
+    ws_port = int(str(ports_config).split(",")[0].strip())
     ws_client = WebSocketClient(
-        logger=logger, host=config["HOST"], port=int(config["PORT"]))
+        logger=logger, host=config["HOST"], port=ws_port)
     fcm_service._set_ws_client(ws_client)
     ws_client.start()
     return ws_client
