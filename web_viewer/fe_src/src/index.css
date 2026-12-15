@@ -79,3 +79,23 @@ textarea {
   padding: 1rem;
   box-shadow: 0 12px 24px var(--ui-shadow);
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ui-bg-start: #0f171b;
+    --ui-bg-end: #1a1f24;
+    --ui-surface: #172229;
+    --ui-surface-soft: #1e2d35;
+    --ui-border: #2f464f;
+    --ui-text: #d9edf0;
+    --ui-muted: #95b4ba;
+    --ui-primary: #1f95a1;
+    --ui-primary-strong: #2cb7b8;
+    --ui-primary-soft: #223941;
+    --ui-success: #9de4bb;
+    --ui-danger: #ff9f9f;
+    --ui-shadow: rgba(0, 0, 0, 0.35);
+    --ui-shadow-strong: rgba(0, 0, 0, 0.5);
+    color-scheme: dark;
+  }
+}
