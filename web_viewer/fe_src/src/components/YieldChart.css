@@ -1,9 +1,17 @@
 .yield-chart {
     flex-wrap: nowrap;
+    align-items: center;
+    min-height: 102px;
 }
 
 .yield-chart .texts {
     white-space: nowrap;
+}
+
+.yield-chart .chart {
+    width: 100px;
+    height: 100px;
+    flex: 0 0 100px;
 }
 
 .yield-chart-load {

@@ -80,7 +80,7 @@ function YieldChart({ totalYield, charge, gridExport, label }: IProps) {
         </div>
       </div>
       <div className="chart row align-center">
-        <ReactECharts option={option} style={{ height: 110, width: 110 }} notMerge lazyUpdate theme={isDark ? "dark" : undefined} />
+        <ReactECharts option={option} style={{ height: 100, width: 100 }} notMerge lazyUpdate theme={isDark ? "dark" : undefined} />
       </div>
     </div>
   );
