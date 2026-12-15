@@ -1,12 +1,13 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { IInverterData, ITotal } from "../Intefaces";
 import GeneralValue from "./GeneralValue";
 import "./Summary.css";
 import DisplayYield from "./DisplayYield";
-import YieldChart from "./YieldChart";
 import { formatTotalValue } from "./utils";
 import { useTranslation } from 'react-i18next';
 import * as logUtil from "../utils/logUtil";
+
+const YieldChart = lazy(() => import("./YieldChart"));
 
 interface IProps {
   invertData: IInverterData;
@@ -78,21 +79,25 @@ function Summary({ invertData }: IProps) {
         return <DisplayYield total={total} ePVDay={invertData.e_pv_day} />;
       case YieldDisplay.CHART_TODAY:
         return (
-          <YieldChart
-            label="today"
-            totalYield={invertData.e_pv_day}
-            charge={invertData.e_chg_day - invertData.e_rec_day}
-            gridExport={invertData.e_to_grid_day}
-          />
+          <Suspense fallback={null}>
+            <YieldChart
+              label="today"
+              totalYield={invertData.e_pv_day}
+              charge={invertData.e_chg_day - invertData.e_rec_day}
+              gridExport={invertData.e_to_grid_day}
+            />
+          </Suspense>
         );
       case YieldDisplay.CHART_TOTAL:
         return (
-          <YieldChart
-            label="total"
-            totalYield={total?.pv || 0}
-            charge={total?.battery_charged || 0}
-            gridExport={total?.grid_export || 0}
-          />
+          <Suspense fallback={null}>
+            <YieldChart
+              label="total"
+              totalYield={total?.pv || 0}
+              charge={total?.battery_charged || 0}
+              gridExport={total?.grid_export || 0}
+            />
+          </Suspense>
         );
       default:
         return null;

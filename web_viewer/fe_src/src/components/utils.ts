@@ -1,4 +1,3 @@
-import type { PointAnnotations } from "apexcharts";
 import type { INotificationData } from "../Intefaces";
 
 export function fixedIfNeed(num: number, fixedNumber = 1) {
@@ -86,16 +85,21 @@ function formatClock(timestamp: number): string {
   return `${hours}:${minutes}`;
 }
 
+export interface NotificationMarkPoint {
+  x: number;
+  timeLabel: string;
+  tooltipHtml: string;
+}
+
 /**
- * Builds ApexCharts point annotations for notifications, pinned to the top of
- * the plot (no `y`) and carrying the notification content in a native hover
- * tooltip. Notifications falling in the same minute are merged into one
- * marker so they do not overlap.
+ * Builds notification markers for the hourly chart, pinned to the plot top.
+ * Notifications falling in the same minute are merged into one marker so they
+ * do not overlap. Tooltip content is escaped HTML for safe rendering.
  */
-export function buildNotificationAnnotations(
+export function buildNotificationMarkPoints(
   notifications: INotificationData[],
   notifiedAtLabel: string
-): PointAnnotations[] {
+): NotificationMarkPoint[] {
   const byMinute = new Map<number, INotificationData[]>();
   notifications.forEach((notification) => {
     const timestamp = parseServerTimestamp(notification.notified_at);
@@ -126,20 +130,10 @@ export function buildNotificationAnnotations(
         .join("");
       return {
         x,
-        marker: {
-          size: 8,
-          shape: "circle",
-          fillColor: NOTIFICATION_MARKER_COLOR,
-          strokeColor: NOTIFICATION_MARKER_COLOR,
-          strokeWidth: 0,
-        },
-        tooltip: {
-          enabled: true,
-          formatter: () =>
-            `<div><strong>${escapeHtml(
-              notifiedAtLabel
-            )} ${formatClock(x)}</strong></div>${details}`,
-        },
+        timeLabel: formatClock(x),
+        tooltipHtml: `<div><strong>${escapeHtml(
+          notifiedAtLabel
+        )} ${formatClock(x)}</strong></div>${details}`,
       };
     });
 }

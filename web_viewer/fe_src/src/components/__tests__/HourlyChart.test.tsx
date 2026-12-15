@@ -8,10 +8,12 @@ const { chartProps } = vi.hoisted(() => ({
   chartProps: { current: null as any },
 }));
 
-vi.mock('react-apexcharts', () => ({
+vi.mock('../echarts', () => ({
   default: (props: any) => {
     chartProps.current = props;
-    const count = props.options?.annotations?.points?.length ?? 0;
+    const option = props.option;
+    const socSeries = (option?.series ?? []).find((s: any) => s.name === 'chart.soc');
+    const count = socSeries?.markPoint?.data?.length ?? 0;
     return <div data-testid="chart" data-annotation-count={count} />;
   },
 }));
@@ -75,7 +77,9 @@ function notificationCalls() {
 }
 
 function points(): any[] {
-  return chartProps.current?.options?.annotations?.points ?? [];
+  const option = chartProps.current?.option;
+  const socSeries = (option?.series ?? []).find((s: any) => s.name === 'chart.soc');
+  return socSeries?.markPoint?.data ?? [];
 }
 
 function firstDayUrl(): string {
@@ -136,8 +140,9 @@ describe('HourlyChart notification markers', () => {
     render(<HourlyChart className="test" />);
 
     await waitFor(() => expect(points()).toHaveLength(1));
-    expect(points()[0].y).toBeUndefined();
-    expect(typeof points()[0].x).toBe('number');
+    // ECharts markPoint uses coord [x, y] pinned to top (max SOC = 100)
+    expect(points()[0].coord[1]).toBe(100);
+    expect(typeof points()[0].coord[0]).toBe('number');
   });
 
   it('merges notifications that fall in the same minute', async () => {
@@ -149,11 +154,14 @@ describe('HourlyChart notification markers', () => {
     render(<HourlyChart className="test" />);
 
     await waitFor(() => expect(points()).toHaveLength(2));
-    const tooltipHtml = points()[0].tooltip.formatter({ annotation: points()[0] });
+    const option = chartProps.current?.option;
+    const socSeries = (option?.series ?? []).find((s: any) => s.name === 'chart.soc');
+    const formatter = socSeries.markPoint.tooltip.formatter;
+    const tooltipHtml = formatter({ data: points()[0] });
     expect(tooltipHtml).toContain('first');
     expect(tooltipHtml).toContain('second');
     // The next minute is a separate marker
-    expect(points()[1].tooltip.formatter({ annotation: points()[1] })).toContain('third');
+    expect(formatter({ data: points()[1] })).toContain('third');
   });
 
   it('escapes notification content in the tooltip markup', async () => {
@@ -167,7 +175,9 @@ describe('HourlyChart notification markers', () => {
     render(<HourlyChart className="test" />);
 
     await waitFor(() => expect(points()).toHaveLength(1));
-    const tooltipHtml = points()[0].tooltip.formatter({ annotation: points()[0] });
+    const option = chartProps.current?.option;
+    const socSeries = (option?.series ?? []).find((s: any) => s.name === 'chart.soc');
+    const tooltipHtml = socSeries.markPoint.tooltip.formatter({ data: points()[0] });
     expect(tooltipHtml).not.toContain('<img');
     expect(tooltipHtml).not.toContain('<script>');
     expect(tooltipHtml).toContain('&lt;img');
@@ -179,7 +189,9 @@ describe('HourlyChart notification markers', () => {
     render(<HourlyChart className="test" />);
 
     await waitFor(() => expect(points()).toHaveLength(1));
-    const tooltipHtml = points()[0].tooltip.formatter({ annotation: points()[0] });
+    const option = chartProps.current?.option;
+    const socSeries = (option?.series ?? []).find((s: any) => s.name === 'chart.soc');
+    const tooltipHtml = socSeries.markPoint.tooltip.formatter({ data: points()[0] });
     expect(tooltipHtml).toContain('hourlyChart.notifiedAt 10:15');
   });
 

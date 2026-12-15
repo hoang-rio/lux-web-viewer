@@ -70,9 +70,3 @@ h1 {
     background-color: #ffffff;
   }
 }
-
-@media (prefers-color-scheme: dark) {
-  .apexcharts-canvas svg {
-    background-color: unset !important;
-  }
-}

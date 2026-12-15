@@ -52,30 +52,12 @@ const DailyChart = forwardRef((props: DailyChartProps, ref: ForwardedRef<IFetchC
       consumptionSeries.push({ x: time, y: roundTo(item[9]) });
     });
     return [
-      {
-        name: t("chart.solarProduction"),
-        data: solarSeries,
-      },
-      {
-        name: t("chart.batteryDischarged"),
-        data: batterDischargedSeries,
-      },
-      {
-        name: t("chart.batteryCharged"),
-        data: batteryChargedSeries,
-      },
-      {
-        name: t("chart.exportToGrid"),
-        data: gridExportSeries,
-      },
-      {
-        name: t("chart.importToUser"),
-        data: gridImportSeries,
-      },
-      {
-        name: t("chart.consumption"),
-        data: consumptionSeries,
-      },
+      { name: t("chart.solarProduction"), data: solarSeries },
+      { name: t("chart.batteryDischarged"), data: batterDischargedSeries },
+      { name: t("chart.batteryCharged"), data: batteryChargedSeries },
+      { name: t("chart.exportToGrid"), data: gridExportSeries },
+      { name: t("chart.importToUser"), data: gridImportSeries },
+      { name: t("chart.consumption"), data: consumptionSeries },
     ];
   }, [chartData, t]);
 
@@ -128,8 +110,9 @@ const DailyChart = forwardRef((props: DailyChartProps, ref: ForwardedRef<IFetchC
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     // This callback will fire if the preferred color scheme changes without a reload
-    mq.addEventListener("change", (evt) => setIsDark(evt.matches));
-    return () => mq.removeEventListener("change", (evt) => setIsDark(evt.matches));
+    const handler = (evt: MediaQueryListEvent) => setIsDark(evt.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
   }, []);
 
   if (isLoading || !chartData) {
@@ -143,16 +126,9 @@ const DailyChart = forwardRef((props: DailyChartProps, ref: ForwardedRef<IFetchC
     <BarChart
       series={series}
       isDark={isDark}
-      xaxis={{
-        type: "datetime",
-        labels: {
-          datetimeUTC: false,
-          format: "d",
-        },
-        min: startOfMonth.getTime(),
-        max: endOfMonth.getTime(),
-        stepSize: 1,
-      }}
+      xAxisMin={startOfMonth.getTime()}
+      xAxisMax={endOfMonth.getTime()}
+      xAxisLabelFormat="day"
     />
   );
 });
