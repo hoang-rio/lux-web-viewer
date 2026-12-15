@@ -9,10 +9,12 @@ const { chartProps, apiGetJsonOrThrow } = vi.hoisted(() => ({
   apiGetJsonOrThrow: vi.fn(),
 }));
 
-vi.mock('react-apexcharts', () => ({
+vi.mock('../echarts', () => ({
   default: (props: any) => {
     chartProps.current = props;
-    const count = props.options?.annotations?.points?.length ?? 0;
+    const option = props.option;
+    const socSeries = (option?.series ?? []).find((s: any) => s.name === 'chart.soc');
+    const count = socSeries?.markPoint?.data?.length ?? 0;
     return <div data-testid="chart" data-annotation-count={count} />;
   },
 }));
@@ -69,7 +71,9 @@ const chartRow = [
 let notifications: INotificationData[] = [];
 
 function points(): any[] {
-  return chartProps.current?.options?.annotations?.points ?? [];
+  const option = chartProps.current?.option;
+  const socSeries = (option?.series ?? []).find((s: any) => s.name === 'chart.soc');
+  return socSeries?.markPoint?.data ?? [];
 }
 
 function callsTo(pathFragment: string) {
@@ -142,7 +146,15 @@ describe('HourlyChart notification markers (multi-tenant)', () => {
 
     await waitFor(() => expect(screen.getByTestId('chart')).toBeInTheDocument());
     await waitFor(() => expect(points()).toHaveLength(2));
-    expect(points()[0].y).toBeUndefined();
+  });
+
+  it('pins annotations to the plot top by coord y=max SOC', async () => {
+    notifications = [notification({ notified_at: '2026-09-30 10:15:00' })];
+    render(<HourlyChart className="test" selectedInverterId={INVERTER_ID} authToken={AUTH_TOKEN} />);
+
+    await waitFor(() => expect(points()).toHaveLength(1));
+    expect(points()[0].coord[1]).toBe(100);
+    expect(typeof points()[0].coord[0]).toBe('number');
   });
 
   it('merges notifications that fall in the same minute', async () => {
@@ -154,9 +166,13 @@ describe('HourlyChart notification markers (multi-tenant)', () => {
     render(<HourlyChart className="test" selectedInverterId={INVERTER_ID} authToken={AUTH_TOKEN} />);
 
     await waitFor(() => expect(points()).toHaveLength(2));
-    const first = points()[0].tooltip.formatter({ annotation: points()[0] });
-    expect(first).toContain('first');
-    expect(first).toContain('second');
+    const option = chartProps.current?.option;
+    const socSeries = (option?.series ?? []).find((s: any) => s.name === 'chart.soc');
+    const formatter = socSeries.markPoint.tooltip.formatter;
+    const tooltipHtml = formatter({ data: points()[0] });
+    expect(tooltipHtml).toContain('first');
+    expect(tooltipHtml).toContain('second');
+    expect(formatter({ data: points()[1] })).toContain('third');
   });
 
   it('escapes notification content in the tooltip markup', async () => {
@@ -170,11 +186,35 @@ describe('HourlyChart notification markers (multi-tenant)', () => {
     render(<HourlyChart className="test" selectedInverterId={INVERTER_ID} authToken={AUTH_TOKEN} />);
 
     await waitFor(() => expect(points()).toHaveLength(1));
-    const html = points()[0].tooltip.formatter({ annotation: points()[0] });
-    expect(html).not.toContain('<img');
-    expect(html).not.toContain('<script>');
-    expect(html).toContain('&lt;img');
-    expect(html).toContain('&lt;script&gt;');
+    const option = chartProps.current?.option;
+    const socSeries = (option?.series ?? []).find((s: any) => s.name === 'chart.soc');
+    const tooltipHtml = socSeries.markPoint.tooltip.formatter({ data: points()[0] });
+    expect(tooltipHtml).not.toContain('<img');
+    expect(tooltipHtml).not.toContain('<script>');
+    expect(tooltipHtml).toContain('&lt;img');
+    expect(tooltipHtml).toContain('&lt;script&gt;');
+  });
+
+  it('includes the notified-at label and local clock in the tooltip', async () => {
+    notifications = [notification({ notified_at: '2026-09-30 10:15:00' })];
+    render(<HourlyChart className="test" selectedInverterId={INVERTER_ID} authToken={AUTH_TOKEN} />);
+
+    await waitFor(() => expect(points()).toHaveLength(1));
+    const option = chartProps.current?.option;
+    const socSeries = (option?.series ?? []).find((s: any) => s.name === 'chart.soc');
+    const tooltipHtml = socSeries.markPoint.tooltip.formatter({ data: points()[0] });
+    expect(tooltipHtml).toContain('hourlyChart.notifiedAt 10:15');
+  });
+
+  it('skips notifications with an unparseable timestamp', async () => {
+    notifications = [
+      notification({ id: 1, notified_at: 'not-a-date' }),
+      notification({ id: 2, notified_at: '2026-09-30 10:15:00' }),
+    ];
+    render(<HourlyChart className="test" selectedInverterId={INVERTER_ID} authToken={AUTH_TOKEN} />);
+
+    await waitFor(() => expect(screen.getByTestId('chart')).toBeInTheDocument());
+    await waitFor(() => expect(points()).toHaveLength(1));
   });
 
   it('re-fetches notifications when refreshNotifications is called', async () => {

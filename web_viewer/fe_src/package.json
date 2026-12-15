@@ -11,11 +11,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "apexcharts": "^8.10.0",
+    "echarts": "^6.1.0",
+    "echarts-for-react": "^3.1.0",
     "i18next": "^27.2.11",
     "i18next-browser-languagedetector": "^8.3.1",
     "react": "^19.3.1",
-    "react-apexcharts": "^2.2.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3"
   },

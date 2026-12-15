@@ -47,30 +47,12 @@ const YearlyChart = forwardRef((props: YearlyChartProps, ref: ForwardedRef<IFetc
       consumptionSeries.push({ x: time, y: roundTo(item[9]) });
     });
     return [
-      {
-        name: t("chart.solarProduction"),
-        data: solarSeries,
-      },
-      {
-        name: t("chart.batteryDischarged"),
-        data: batterDischargedSeries,
-      },
-      {
-        name: t("chart.batteryCharged"),
-        data: batteryChargedSeries,
-      },
-      {
-        name: t("chart.exportToGrid"),
-        data: gridExportSeries,
-      },
-      {
-        name: t("chart.importToUser"),
-        data: gridImportSeries,
-      },
-      {
-        name: t("chart.consumption"),
-        data: consumptionSeries,
-      },
+      { name: t("chart.solarProduction"), data: solarSeries },
+      { name: t("chart.batteryDischarged"), data: batterDischargedSeries },
+      { name: t("chart.batteryCharged"), data: batteryChargedSeries },
+      { name: t("chart.exportToGrid"), data: gridExportSeries },
+      { name: t("chart.importToUser"), data: gridImportSeries },
+      { name: t("chart.consumption"), data: consumptionSeries },
     ];
   }, [state.chartData, t]);
 
@@ -117,13 +99,15 @@ const YearlyChart = forwardRef((props: YearlyChartProps, ref: ForwardedRef<IFetc
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     // This callback will fire if the perferred color scheme changes without a reload
-    mq.addEventListener("change", (evt) => setState((prev) => ({ ...prev, isDark: evt.matches })));
+    const handler = (evt: MediaQueryListEvent) => setState((prev) => ({ ...prev, isDark: evt.matches }));
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
   }, []);
 
   if (state.isLoading || !state.chartData) {
     return <Loading />;
   }
-  return <BarChart series={series} isDark={state.isDark} />;
+  return <BarChart series={series} isDark={state.isDark} xAxisLabelFormat="category" />;
 });
 
 YearlyChart.displayName = "YearlyChart";

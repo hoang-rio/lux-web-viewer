@@ -51,30 +51,12 @@ const MonthlyChart = forwardRef((props: MonthlyChartProps, ref: ForwardedRef<IFe
       consumptionSeries.push({ x: time, y: roundTo(item[9]) });
     });
     return [
-      {
-        name: t("chart.solarProduction"),
-        data: solarSeries,
-      },
-      {
-        name: t("chart.batteryDischarged"),
-        data: batterDischargedSeries,
-      },
-      {
-        name: t("chart.batteryCharged"),
-        data: batteryChargedSeries,
-      },
-      {
-        name: t("chart.exportToGrid"),
-        data: gridExportSeries,
-      },
-      {
-        name: t("chart.importToUser"),
-        data: gridImportSeries,
-      },
-      {
-        name: t("chart.consumption"),
-        data: consumptionSeries,
-      },
+      { name: t("chart.solarProduction"), data: solarSeries },
+      { name: t("chart.batteryDischarged"), data: batterDischargedSeries },
+      { name: t("chart.batteryCharged"), data: batteryChargedSeries },
+      { name: t("chart.exportToGrid"), data: gridExportSeries },
+      { name: t("chart.importToUser"), data: gridImportSeries },
+      { name: t("chart.consumption"), data: consumptionSeries },
     ];
   }, [chartData, t]);
 
@@ -151,7 +133,7 @@ const MonthlyChart = forwardRef((props: MonthlyChartProps, ref: ForwardedRef<IFe
   }, []);
 
   if (isLoading || !chartData) return <Loading />;
-  return <BarChart series={series} isDark={isDark} />;
+  return <BarChart series={series} isDark={isDark} xAxisLabelFormat="category" />;
 });
 
 MonthlyChart.displayName = "MonthlyChart";
