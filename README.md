@@ -101,4 +101,4 @@ This project is licensed under the MIT License. See the [LICENSE](LICENSE) file 
 
 Thanks to [@celsworth](https://github.com/celsworth) by awesome project [celsworth/lxp-packet](https://github.com/celsworth/lxp-packet) *(has been deleted)* and [celsworth/lxp-bridge](https://github.com/celsworth/lxp-bridge) (under MIT License)
 
-This project includes code from `aiohttp` library (https://github.com/aio-libs/aiohttp.git) which is licensed under the Apache License 2.0.
+This project includes code from `aiohttp` (https://github.com/aio-libs/aiohttp) which is licensed under Apache-2.0 AND MIT.
