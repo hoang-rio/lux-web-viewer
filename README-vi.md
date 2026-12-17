@@ -109,7 +109,10 @@ Quyền truy cập bị giới hạn cho các máy nằm trong `ADMIN_ALLOWED_CI
 
 ## Giấy phép
 
-Dự án này được phát hành theo giấy phép MIT. Xem chi tiết trong tập tin [LICENSE](LICENSE).
+Dự án này được phát hành theo mô hình **dual-license** bởi **Hoàng Rio**:
+
+- **AGPL-3.0-or-later** (mã nguồn mở): Bạn có thể sử dụng, sửa đổi và phân phối dự án theo GNU Affero General Public License v3.0 hoặc mới hơn. Nếu bạn chạy phiên bản đã chỉnh sửa và cho người dùng tương tác qua mạng, bạn phải cung cấp mã nguồn tương ứng theo AGPL-3.0-or-later. Xem [LICENSE](LICENSE).
+- **Giấy phép thương mại**: Nếu bạn muốn sử dụng dự án mà không chịu các nghĩa vụ của AGPL (ví dụ dùng cho SaaS/đóng mã nguồn đã sửa), liên hệ **hi@hoangnguyendong.dev**. Xem [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
 
 ## Bên thứ ba
 

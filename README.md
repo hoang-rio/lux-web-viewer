@@ -109,7 +109,10 @@ Access is restricted to clients within `ADMIN_ALLOWED_CIDR`.
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+This project is dual-licensed by **Hoàng Rio**:
+
+- **AGPL-3.0-or-later** (open source): You may use, modify, and distribute this project under the terms of the GNU Affero General Public License v3.0 or later. If you run a modified version and let users interact with it over a network, you must provide the corresponding source code under AGPL-3.0-or-later. See [LICENSE](LICENSE).
+- **Commercial license**: If you want to use this project without AGPL obligations (for example, proprietary/SaaS use without releasing modified source), contact **hi@hoangnguyendong.dev**. See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
 
 ## Third-party
 
